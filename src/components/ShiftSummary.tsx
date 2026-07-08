@@ -7,8 +7,8 @@ interface ShiftSummaryProps {
 }
 
 export default function ShiftSummary({ rows }: ShiftSummaryProps) {
-  // Filter rows that have names or active shifts to avoid rendering summaries for empty rows
-  const activeRows = rows.filter((row) => row.name.trim() !== '');
+  // Filter rows that have names/ranks/officer numbers or active shifts to avoid rendering summaries for empty rows
+  const activeRows = rows.filter((row) => row.name.trim() !== '' || (row.rank && row.rank.trim() !== '') || (row.officerNo && row.officerNo.trim() !== ''));
 
   // Calculate shift stats for each officer
   const stats = activeRows.map((row) => {
@@ -31,6 +31,8 @@ export default function ShiftSummary({ rows }: ShiftSummaryProps) {
 
     return {
       id: row.id,
+      rank: row.rank || '',
+      officerNo: row.officerNo || '',
       name: row.name,
       amCount,
       pmCount,
@@ -63,7 +65,7 @@ export default function ShiftSummary({ rows }: ShiftSummaryProps) {
               <div className="flex justify-between items-start mb-3">
                 <div className="min-w-0 flex-1 pr-2">
                   <h3 className="font-semibold text-sm text-white truncate group-hover:text-indigo-400 transition-colors">
-                    {officer.name}
+                    {`${officer.rank ? officer.rank + ' ' : ''}${officer.officerNo ? officer.officerNo + ' ' : ''}${officer.name}`}
                   </h3>
                   <p className="text-[10px] text-slate-500 mt-0.5 font-sans">නියමිත මුළු වාර ගණන (Total Shifts)</p>
                 </div>

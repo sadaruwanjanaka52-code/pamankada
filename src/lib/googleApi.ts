@@ -69,16 +69,20 @@ export async function saveRosterData(
     [`${metadata.startDate || 'YYYY/MM/DD'} සිට ${metadata.endDate || 'YYYY/MM/DD'} දක්වා සතිය`],
     [
       'අනු අංකය',
-      'නිලධාරියා/නිලධාරිනියගේ නම',
-      'ඉරිදා', '',       // Sunday (Cols C, D)
-      'සඳුදා', '',       // Monday (Cols E, F)
-      'අඟහරුවාදා', '',  // Tuesday (Cols G, H)
-      'බදාදා', '',       // Wednesday (Cols I, J)
-      'බ්‍රහස්පතින්දා', '', // Thursday (Cols K, L)
-      'සිකුරාදා', '',    // Friday (Cols M, N)
-      'සෙනසුරාදා', ''   // Saturday (Cols O, P)
+      'නිලය', // Column B
+      'නිල අංකය', // Column C
+      'නම',   // Column D
+      'ඉරිදා', '',       // Sunday (Cols E, F)
+      'සඳුදා', '',       // Monday (Cols G, H)
+      'අඟහරුවාදා', '',  // Tuesday (Cols I, J)
+      'බදාදා', '',       // Wednesday (Cols K, L)
+      'බ්‍රහස්පතින්දා', '', // Thursday (Cols M, N)
+      'සිකුරාදා', '',    // Friday (Cols O, P)
+      'සෙනසුරාදා', ''   // Saturday (Cols Q, R)
     ],
     [
+      '',
+      '',
       '',
       '',
       'දිවා', 'රාත්‍රී', // Sun
@@ -95,6 +99,8 @@ export async function saveRosterData(
   rows.forEach((row, idx) => {
     const rowValues = [
       (idx + 1).toString(),
+      row.rank || '',
+      row.officerNo || '',
       row.name || ''
     ];
 
@@ -109,7 +115,7 @@ export async function saveRosterData(
   });
 
   // Write values using Sheets values.update
-  const range = `Sheet1!A1:P${values.length}`;
+  const range = `Sheet1!A1:R${values.length}`;
   const writeUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`;
 
   const writeRes = await fetch(writeUrl, {
@@ -140,8 +146,8 @@ export async function saveRosterData(
         sheetId: 0,
         startRowIndex: 2,
         endRowIndex: 3,
-        startColumnIndex: 2 + i * 2,
-        endColumnIndex: 4 + i * 2,
+        startColumnIndex: 4 + i * 2,
+        endColumnIndex: 6 + i * 2,
       },
       mergeType: 'MERGE_ALL',
     },
@@ -167,9 +173,9 @@ export async function saveRosterData(
           sheetId: 0,
           dimension: 'COLUMNS',
           startIndex: 1,
-          endIndex: 2, // Column B (Name)
+          endIndex: 2, // Column B (Rank)
         },
-        properties: { pixelSize: 220 },
+        properties: { pixelSize: 90 },
         fields: 'pixelSize',
       },
     },
@@ -179,7 +185,31 @@ export async function saveRosterData(
           sheetId: 0,
           dimension: 'COLUMNS',
           startIndex: 2,
-          endIndex: 16, // Columns C to P (Shifts)
+          endIndex: 3, // Column C (Officer No.)
+        },
+        properties: { pixelSize: 80 },
+        fields: 'pixelSize',
+      },
+    },
+    {
+      updateDimensionProperties: {
+        range: {
+          sheetId: 0,
+          dimension: 'COLUMNS',
+          startIndex: 3,
+          endIndex: 4, // Column D (Name)
+        },
+        properties: { pixelSize: 180 },
+        fields: 'pixelSize',
+      },
+    },
+    {
+      updateDimensionProperties: {
+        range: {
+          sheetId: 0,
+          dimension: 'COLUMNS',
+          startIndex: 4,
+          endIndex: 18, // Columns E to R (Shifts)
         },
         properties: { pixelSize: 55 },
         fields: 'pixelSize',
@@ -197,7 +227,7 @@ export async function saveRosterData(
           startRowIndex: 0,
           endRowIndex: 1,
           startColumnIndex: 0,
-          endColumnIndex: 16,
+          endColumnIndex: 18,
         },
         cell: {
           userEnteredFormat: {
@@ -216,7 +246,7 @@ export async function saveRosterData(
           startRowIndex: 1,
           endRowIndex: 2,
           startColumnIndex: 0,
-          endColumnIndex: 16,
+          endColumnIndex: 18,
         },
         cell: {
           userEnteredFormat: {
@@ -235,7 +265,7 @@ export async function saveRosterData(
           startRowIndex: 2,
           endRowIndex: 3,
           startColumnIndex: 0,
-          endColumnIndex: 16,
+          endColumnIndex: 18,
         },
         cell: {
           userEnteredFormat: {
@@ -255,8 +285,8 @@ export async function saveRosterData(
           sheetId: 0,
           startRowIndex: 3,
           endRowIndex: 4,
-          startColumnIndex: 2 + i * 2,
-          endColumnIndex: 3 + i * 2,
+          startColumnIndex: 4 + i * 2,
+          endColumnIndex: 5 + i * 2,
         },
         cell: {
           userEnteredFormat: {
@@ -275,8 +305,8 @@ export async function saveRosterData(
           sheetId: 0,
           startRowIndex: 3,
           endRowIndex: 4,
-          startColumnIndex: 3 + i * 2,
-          endColumnIndex: 4 + i * 2,
+          startColumnIndex: 5 + i * 2,
+          endColumnIndex: 6 + i * 2,
         },
         cell: {
           userEnteredFormat: {
@@ -296,7 +326,7 @@ export async function saveRosterData(
           startRowIndex: 4,
           endRowIndex: 4 + rows.length,
           startColumnIndex: 0,
-          endColumnIndex: 16,
+          endColumnIndex: 18,
         },
         cell: {
           userEnteredFormat: {
@@ -313,7 +343,7 @@ export async function saveRosterData(
         fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment,borders)',
       },
     },
-    // Left-align name column cells in data rows
+    // Left-align rank, officerNo, & name column cells in data rows
     {
       repeatCell: {
         range: {
@@ -321,7 +351,7 @@ export async function saveRosterData(
           startRowIndex: 4,
           endRowIndex: 4 + rows.length,
           startColumnIndex: 1,
-          endColumnIndex: 2,
+          endColumnIndex: 4,
         },
         cell: {
           userEnteredFormat: {
@@ -362,7 +392,7 @@ export async function loadRosterData(
   accessToken: string,
   spreadsheetId: string
 ): Promise<Roster> {
-  const range = 'Sheet1!A1:P200'; // Fetch up to 200 rows of roster
+  const range = 'Sheet1!A1:R200'; // Fetch up to 200 rows of roster including Column R
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}`;
 
   const res = await fetch(url, {
@@ -410,17 +440,38 @@ export async function loadRosterData(
 
   // 3. Parse Rows (from Row 5, index 4)
   const rows: RosterRow[] = [];
+  const hasRank = values[2] && values[2][1] === 'නිලය';
+  const hasOfficerNo = values[2] && values[2][2] === 'නිල අංකය';
+
   for (let idx = 4; idx < values.length; idx++) {
     const rValues = values[idx];
     if (!rValues || rValues.length < 2) continue; // Skip empty rows
 
     const serialStr = rValues[0] || '';
-    const name = rValues[1] || '';
-    if (!name && !serialStr) continue; // Skip completely empty row lines
+    let rank = '';
+    let officerNo = '';
+    let name = '';
+    let shiftStartCol = 2;
+
+    if (hasRank && hasOfficerNo) {
+      rank = rValues[1] || '';
+      officerNo = rValues[2] || '';
+      name = rValues[3] || '';
+      shiftStartCol = 4;
+    } else if (hasRank) {
+      rank = rValues[1] || '';
+      name = rValues[2] || '';
+      shiftStartCol = 3;
+    } else {
+      name = rValues[1] || '';
+      shiftStartCol = 2;
+    }
+
+    if (!name && !rank && !officerNo && !serialStr) continue; // Skip completely empty row lines
 
     const shifts: { [dayIndex: number]: { day: string; night: string } } = {};
     for (let day = 0; day < 7; day++) {
-      const colIdx = 2 + day * 2;
+      const colIdx = shiftStartCol + day * 2;
       const dayVal = rValues[colIdx] || '';
       const nightVal = rValues[colIdx + 1] || '';
       shifts[day] = {
@@ -432,6 +483,8 @@ export async function loadRosterData(
     rows.push({
       id: `loaded-${idx}-${Date.now()}-${Math.random()}`,
       no: parseInt(serialStr, 10) || (idx - 3),
+      rank: rank,
+      officerNo: officerNo,
       name: name,
       shifts,
     });

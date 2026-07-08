@@ -1,5 +1,5 @@
 {
-  "name": "Sinhala Weekly Duty Roster",
+  "name": "Duty Roster",
   "description": "An elegant weekly duty roster planner to manage staff shifts (AM/PM), styled in Sinhala, with seamless Google Sheets integration.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

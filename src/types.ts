@@ -8,6 +8,8 @@ export interface DayShifts {
 export interface RosterRow {
   id: string;
   no: number;
+  rank: string;
+  officerNo: string;
   name: string;
   shifts: {
     [dayIndex: number]: DayShifts; // dayIndex 0 to 6 (Sunday to Saturday)

@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RosterRow, DayShifts, ShiftValue } from '../types';
-import { UserPlus, Trash2, HelpCircle } from 'lucide-react';
+import { UserPlus, Trash2, HelpCircle, Search, X } from 'lucide-react';
 
 interface RosterTableProps {
   rows: RosterRow[];
   onUpdateRowName: (id: string, name: string) => void;
+  onUpdateRowRank: (id: string, rank: string) => void;
+  onUpdateRowOfficerNo: (id: string, officerNo: string) => void;
   onUpdateCell: (id: string, dayIndex: number, type: 'day' | 'night', value: ShiftValue) => void;
   onAddRow: () => void;
   onDeleteRow: (id: string) => void;
@@ -15,12 +17,32 @@ interface RosterTableProps {
 export default function RosterTable({
   rows,
   onUpdateRowName,
+  onUpdateRowRank,
+  onUpdateRowOfficerNo,
   onUpdateCell,
   onAddRow,
   onDeleteRow,
   focusedCell,
   setFocusedCell,
 }: RosterTableProps) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
+
+  const handleRowBlur = (e: React.FocusEvent) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setFocusedRowId(null);
+    }
+  };
+
+  const filteredRows = rows.filter((row) => {
+    const term = searchTerm.toLowerCase().trim();
+    if (!term) return true;
+    return (
+      (row.name || '').toLowerCase().includes(term) ||
+      (row.rank || '').toLowerCase().includes(term) ||
+      (row.officerNo || '').toLowerCase().includes(term)
+    );
+  });
   
   const daysOfWeek = [
     { name: 'ඉරිදා', eng: 'Sunday' },
@@ -41,7 +63,7 @@ export default function RosterTable({
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-3 border-b border-slate-800/80">
         <div>
           <h2 className="text-sm font-semibold text-white">රාජකාරි වගුව (Roster Grid Editor)</h2>
-          <p className="text-xs text-slate-500 mt-0.5">නිලධාරීන්ගේ නම් සහ එක් එක් දිනවල සේවා මුර ඇතුළත් කරන්න (Edit names & shifts)</p>
+          <p className="text-xs text-slate-500 mt-0.5">නිලයන්, නම් සහ එක් එක් දිනවල සේවා මුර ඇතුළත් කරන්න (Edit ranks, names & shifts)</p>
         </div>
         <button
           onClick={onAddRow}
@@ -50,6 +72,33 @@ export default function RosterTable({
           <UserPlus className="w-3.5 h-3.5" />
           නිලධාරියෙකු එක් කරන්න (Add Row)
         </button>
+      </div>
+
+      {/* Search Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-[#0F0F10]/40 border border-slate-800/60 p-3 rounded-2xl">
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+          <input
+            type="text"
+            placeholder="සොයන්න (Filter by Rank or Name)..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-8 py-2 bg-[#0F0F10] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl text-xs text-white placeholder:text-slate-500 outline-hidden transition-all"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-300 p-0.5 hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+        {searchTerm && (
+          <span className="text-[11px] text-slate-400 font-medium px-3 py-1 bg-indigo-950/40 border border-indigo-900/30 rounded-lg shrink-0">
+            ගැළපීම් {filteredRows.length} ක් සොයාගන්නා ලදී (Found {filteredRows.length} matches)
+          </span>
+        )}
       </div>
 
       {/* Roster Grid with Horizontal Scroll */}
@@ -62,9 +111,17 @@ export default function RosterTable({
                 අනු අංකය
                 <span className="block text-[9px] text-slate-500 font-normal">No.</span>
               </th>
-              <th className="border-r border-slate-800 p-2 font-bold text-slate-200 text-left w-52" rowSpan={2}>
-                නිලධාරියා/නිලධාරිනියගේ නම
-                <span className="block text-[9px] text-slate-500 font-normal">Officer Name</span>
+              <th className="border-r border-slate-800 p-2 font-bold text-slate-200 text-left w-24" rowSpan={2}>
+                නිලය
+                <span className="block text-[9px] text-slate-500 font-normal">Rank</span>
+              </th>
+              <th className="border-r border-slate-800 p-2 font-bold text-slate-200 text-left w-24" rowSpan={2}>
+                නිල අංකය
+                <span className="block text-[9px] text-slate-500 font-normal">Officer No.</span>
+              </th>
+              <th className="border-r border-slate-800 p-2 font-bold text-slate-200 text-left w-48" rowSpan={2}>
+                නම
+                <span className="block text-[9px] text-slate-500 font-normal">Name</span>
               </th>
               
               {daysOfWeek.map((day, idx) => (
@@ -109,26 +166,79 @@ export default function RosterTable({
           </thead>
 
           <tbody>
-            {rows.length > 0 ? (
-              rows.map((row, index) => (
-                <tr 
-                  key={row.id} 
-                  className={`border-b border-slate-800 hover:bg-slate-800/20 transition-colors ${
-                    index % 2 === 1 ? 'bg-[#0E0E0F]/40' : ''
-                  }`}
-                >
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={21} className="p-8 text-slate-500 text-center">
+                  <p className="text-xs">කිසිදු නිලධාරියෙකු තවම ලැයිස්තුවට එක් කර නැත.</p>
+                  <button
+                    onClick={onAddRow}
+                    className="mt-3 inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-800 transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-slate-400" />
+                    පළමු නිලධාරියා එක් කරන්න
+                  </button>
+                </td>
+              </tr>
+            ) : filteredRows.length === 0 ? (
+              <tr>
+                <td colSpan={21} className="p-8 text-slate-500 text-center">
+                  <p className="text-xs">සෙවුමට ගැළපෙන කිසිදු නිලධාරියෙකු හමු නොවීය. (No matching officers found.)</p>
+                  <button
+                    onClick={() => setSearchTerm('')}
+                    className="mt-3 inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-800 transition-colors cursor-pointer"
+                  >
+                    සෙවුම ඉවත් කරන්න (Clear Search)
+                  </button>
+                </td>
+              </tr>
+            ) : (
+              filteredRows.map((row, index) => {
+                const isHighlighted = focusedRowId === row.id || focusedCell?.rowId === row.id;
+                const bgClass = isHighlighted
+                  ? 'bg-indigo-950/25 border-y border-indigo-500/25 shadow-[inset_0_0_12px_rgba(99,102,241,0.06)]'
+                  : index % 2 === 1 ? 'bg-[#0E0E0F]/40' : '';
+
+                return (
+                  <tr 
+                    key={row.id} 
+                    className={`border-b border-slate-800 hover:bg-slate-800/20 transition-all duration-150 ${bgClass}`}
+                    onFocus={() => setFocusedRowId(row.id)}
+                    onBlur={handleRowBlur}
+                  >
                   {/* Serial Number */}
                   <td className="border-r border-slate-800 p-1 font-mono font-medium text-slate-400 bg-slate-900/10">
-                    {index + 1}
+                    {row.no}
+                  </td>
+
+                  {/* Officer Rank Input */}
+                  <td className="border-r border-slate-800 p-1 text-left w-24">
+                    <input
+                      type="text"
+                      value={row.rank || ''}
+                      onChange={(e) => onUpdateRowRank(row.id, e.target.value)}
+                      placeholder="නිලය (Rank)"
+                      className="w-full px-2 py-1 border-0 focus:outline-hidden focus:bg-[#0F0F10] focus:ring-1 focus:ring-indigo-500 rounded text-white text-xs font-medium placeholder:text-slate-600 bg-transparent"
+                    />
+                  </td>
+
+                  {/* Officer No Input */}
+                  <td className="border-r border-slate-800 p-1 text-left w-24">
+                    <input
+                      type="text"
+                      value={row.officerNo || ''}
+                      onChange={(e) => onUpdateRowOfficerNo(row.id, e.target.value)}
+                      placeholder="නිල අංකය"
+                      className="w-full px-2 py-1 border-0 focus:outline-hidden focus:bg-[#0F0F10] focus:ring-1 focus:ring-indigo-500 rounded text-white text-xs font-medium placeholder:text-slate-600 bg-transparent"
+                    />
                   </td>
 
                   {/* Officer Name Input */}
-                  <td className="border-r border-slate-800 p-1 text-left">
+                  <td className="border-r border-slate-800 p-1 text-left w-48">
                     <input
                       type="text"
                       value={row.name}
                       onChange={(e) => onUpdateRowName(row.id, e.target.value)}
-                      placeholder="නම ඇතුළත් කරන්න (Name)"
+                      placeholder="නම (Name)"
                       className="w-full px-2 py-1 border-0 focus:outline-hidden focus:bg-[#0F0F10] focus:ring-1 focus:ring-indigo-500 rounded text-white text-xs font-medium placeholder:text-slate-600 bg-transparent"
                     />
                   </td>
@@ -202,21 +312,9 @@ export default function RosterTable({
                     </button>
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={19} className="p-8 text-slate-500 text-center">
-                  <p className="text-xs">කිසිදු නිලධාරියෙකු තවම ලැයිස්තුවට එක් කර නැත.</p>
-                  <button
-                    onClick={onAddRow}
-                    className="mt-3 inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-800 transition-colors cursor-pointer"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-slate-400" />
-                    පළමු නිලධාරියා එක් කරන්න
-                  </button>
-                </td>
-              </tr>
-            )}
+              );
+            })
+          )}
           </tbody>
         </table>
       </div>

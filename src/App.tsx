@@ -5,7 +5,6 @@ import { Roster, RosterRow, RosterMetadata, ShiftValue } from './types';
 import RosterHeader from './components/RosterHeader';
 import RosterTable from './components/RosterTable';
 import SheetsIntegration from './components/SheetsIntegration';
-import SinhalaKeyboard from './components/SinhalaKeyboard';
 import ShiftSummary from './components/ShiftSummary';
 import { 
   Printer, 
@@ -15,13 +14,17 @@ import {
   FileSpreadsheet,
   Info,
   Layers,
-  Sparkles
+  Sparkles,
+  RefreshCw,
+  Check
 } from 'lucide-react';
 
 const createInitialRows = (): RosterRow[] => {
   return Array.from({ length: 15 }).map((_, i) => ({
     id: `row-${i}-${Date.now()}-${Math.random()}`,
     no: i + 1,
+    rank: '',
+    officerNo: '',
     name: '',
     shifts: {
       0: { day: '', night: '' },
@@ -35,16 +38,34 @@ const createInitialRows = (): RosterRow[] => {
   }));
 };
 
+const LOCAL_STORAGE_KEY = 'duty_roster_saved_state';
+
 export default function App() {
-  // Roster state
-  const [roster, setRoster] = useState<Roster>({
-    metadata: {
-      section: '',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    },
-    rows: createInitialRows(),
+  // Roster state with lazy initialization from LocalStorage
+  const [roster, setRoster] = useState<Roster>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.metadata && Array.isArray(parsed.rows)) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load roster from localStorage:', e);
+    }
+    return {
+      metadata: {
+        section: '',
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      },
+      rows: createInitialRows(),
+    };
   });
+
+  // State to track auto-save status (idle, saving, saved)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   // Focused cell state (for Sinhala key input)
   const [focusedCell, setFocusedCell] = useState<{
@@ -74,6 +95,30 @@ export default function App() {
       }
     );
   }, []);
+
+  // Auto-save mechanism: Periodically saves the roster state to LocalStorage
+  useEffect(() => {
+    setSaveStatus('saving');
+    
+    const saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(roster));
+        setSaveStatus('saved');
+        
+        // Return to idle state after a short display delay
+        const idleTimer = setTimeout(() => {
+          setSaveStatus('idle');
+        }, 1500);
+        
+        return () => clearTimeout(idleTimer);
+      } catch (err) {
+        console.error('Failed to auto-save roster to LocalStorage:', err);
+        setSaveStatus('idle');
+      }
+    }, 1000); // 1 second debounce to prevent excessive disk I/O while typing
+
+    return () => clearTimeout(saveTimer);
+  }, [roster]);
 
   const handleLogin = async () => {
     setIsLoggingIn(true);
@@ -117,6 +162,20 @@ export default function App() {
     }));
   };
 
+  const handleUpdateRowRank = (rowId: string, rank: string) => {
+    setRoster((prev) => ({
+      ...prev,
+      rows: prev.rows.map((r) => (r.id === rowId ? { ...r, rank } : r)),
+    }));
+  };
+
+  const handleUpdateRowOfficerNo = (rowId: string, officerNo: string) => {
+    setRoster((prev) => ({
+      ...prev,
+      rows: prev.rows.map((r) => (r.id === rowId ? { ...r, officerNo } : r)),
+    }));
+  };
+
   const handleUpdateCell = (
     rowId: string,
     dayIndex: number,
@@ -150,6 +209,8 @@ export default function App() {
       const newRow: RosterRow = {
         id: `row-new-${Date.now()}-${Math.random()}`,
         no: nextNo,
+        rank: '',
+        officerNo: '',
         name: '',
         shifts: {
           0: { day: '', night: '' },
@@ -264,7 +325,29 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2" id="control-buttons-panel">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap" id="control-buttons-panel">
+          {/* Auto-save Status Indicator */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#161618]/60 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 select-none shadow-xs font-medium">
+            {saveStatus === 'saving' && (
+              <>
+                <RefreshCw className="w-3 h-3 text-indigo-400 animate-spin" />
+                <span>සුරකිමින්... (Saving...)</span>
+              </>
+            )}
+            {saveStatus === 'saved' && (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-emerald-400">සුරකින ලදී (Saved)</span>
+              </>
+            )}
+            {saveStatus === 'idle' && (
+              <>
+                <div className="w-1.5 h-1.5 bg-emerald-500/70 rounded-full" />
+                <span>ස්වයංක්‍රීයව සුරැකිණි (Auto-saved)</span>
+              </>
+            )}
+          </div>
+
           <button
             onClick={handlePrint}
             className="px-4 py-2 bg-[#161618] text-white hover:bg-slate-800 font-semibold rounded-xl text-xs border border-slate-800 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
@@ -324,6 +407,8 @@ export default function App() {
             <RosterTable
               rows={roster.rows}
               onUpdateRowName={handleUpdateRowName}
+              onUpdateRowRank={handleUpdateRowRank}
+              onUpdateRowOfficerNo={handleUpdateRowOfficerNo}
               onUpdateCell={handleUpdateCell}
               onAddRow={handleAddRow}
               onDeleteRow={handleDeleteRow}
@@ -360,12 +445,6 @@ export default function App() {
         {/* Sidebar Controls (Sheets sync, quick-presets keyboard) */}
         <div className="space-y-6 no-print">
           
-          {/* Sinhala Quick Selector Keyboard */}
-          <SinhalaKeyboard
-            onSelectPreset={handleSelectPreset}
-            focusedCellInfo={focusedCellInfo()}
-          />
-
           {/* Google Sheets Integration Controls */}
           <SheetsIntegration
             user={user}
