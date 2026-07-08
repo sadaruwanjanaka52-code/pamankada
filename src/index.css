@@ -1,0 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans Sinhala", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-bento-bg: #0A0A0B;
+  --color-bento-card: #161618;
+  --color-bento-border: #1e293b;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Print-specific styles */
+@media print {
+  body {
+    background-color: white !important;
+    color: black !important;
+    font-family: "Noto Sans Sinhala", "Inter", sans-serif !important;
+  }
+  
+  /* Hide non-printable elements */
+  #google-sheets-integration-panel,
+  #roster-header-editor,
+  #sinhala-keyboard-container,
+  #control-buttons-panel,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  
+  /* Reset layout constraints for full print page size */
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Printable Roster Sheet Header styling (matches official look) */
+  #printable-document {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Ensure table prints perfectly with visible borders */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    border: 2px solid black !important;
+  }
+
+  th, td {
+    border: 1px solid black !important;
+    color: black !important;
+  }
+
+  /* Keep colors of blue/red shift headers high contrast */
+  th.bg-\[\#00a2e8\] {
+    background-color: #00a2e8 !important;
+    color: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  th.bg-\[\#ff1a1a\] {
+    background-color: #ff1a1a !important;
+    color: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
